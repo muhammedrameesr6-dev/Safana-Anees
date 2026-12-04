@@ -1104,6 +1104,95 @@
       to { opacity: 1; transform: scale(1); }
     }
 
+    /* 7. Messages & Wishes */
+    .wishes-sub {
+      font-size: 18px;
+      font-style: italic;
+      color: var(--ink-secondary);
+      margin-bottom: 22px;
+    }
+
+    .wishes-submit-wrap {
+      display: flex;
+      justify-content: center;
+      margin-top: 4px;
+    }
+
+    .wishes-submit-btn {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .wishes-status {
+      min-height: 18px;
+      margin-top: 10px;
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 12px;
+      color: var(--gold-accent);
+      text-align: center;
+    }
+
+    .wishes-divider {
+      height: 1px;
+      margin: 22px 0 18px;
+      background: linear-gradient(90deg, transparent, var(--gold-soft), transparent);
+    }
+
+    .wishes-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .wish-card {
+      background: rgba(250, 246, 240, 0.78);
+      border: 1px solid rgba(184, 152, 103, 0.24);
+      border-radius: 16px;
+      padding: 16px 18px;
+      animation: fadeInScale 0.35s ease;
+    }
+
+    .wish-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+
+    .wish-author {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--gold-accent);
+    }
+
+    .wish-time {
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 11px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .wish-body {
+      font-size: 18px;
+      line-height: 1.5;
+      color: var(--ink-primary);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .wishes-empty {
+      font-size: 17px;
+      font-style: italic;
+      color: var(--ink-muted);
+      text-align: center;
+      padding: 10px 8px;
+    }
+
     /* 8. Final Closing Section */
     .closing-card {
       background: linear-gradient(180deg, rgba(255, 253, 249, 0.92) 0%, rgba(245, 238, 228, 0.88) 100%);
@@ -1361,7 +1450,34 @@
 
       <p class="checkin-sub">Tap the big button. The roses are watching.</p>
       <button class="coming-btn" id="comingBtn" type="button">I'm coming!</button>
-      <p class="checkin-note">This button only celebrates on your phone. Message Anees too so he can count you in.</p>
+      <p class="checkin-note">This button only celebrates on your phone. <a href="https://wa.me/971588927282?text=Assalamu%20Alaikum%20Anees!%20Count%20me%20in%20for%20your%20wedding!" target="_blank" rel="noopener noreferrer" style="color: var(--gold-accent); text-decoration: underline;">Message Anees</a> too so he can count you in.</p>
+    </section>
+
+    <!-- 7. MESSAGES & WISHES -->
+    <section class="section-card reveal" id="wishes">
+      <p class="eyebrow">Warm Wishes</p>
+      <h2 class="section-title">Messages &amp; Wishes</h2>
+      <div class="ornament-divider"><span class="ornament-diamond"></span></div>
+
+      <p class="wishes-sub">Leave a prayer, blessing, or note for Safana &amp; Anees.</p>
+
+      <form class="rsvp-form" id="wishForm">
+        <div class="form-group">
+          <label for="wishName">Your Name</label>
+          <input class="form-control" id="wishName" type="text" placeholder="e.g. Ramees" maxlength="60" required />
+        </div>
+        <div class="form-group">
+          <label for="wishMessage">Your Message or Dua</label>
+          <textarea class="form-control" id="wishMessage" rows="3" placeholder="Wishing you both a lifetime of Barakah, love, and happiness..." maxlength="320" required></textarea>
+        </div>
+        <div class="wishes-submit-wrap">
+          <button class="btn-primary wishes-submit-btn" type="submit">Send Wish on WhatsApp ↗</button>
+        </div>
+      </form>
+      <p class="wishes-status" id="wishStatus" aria-live="polite"></p>
+
+      <div class="wishes-divider" aria-hidden="true"></div>
+      <div class="wishes-list" id="wishesList"></div>
     </section>
 
     <!-- 8. FINAL CLOSING SECTION -->
@@ -1685,6 +1801,106 @@
           }
         }
       });
+    })();
+
+    /* =====================================================
+       8. MESSAGES & WISHES (LOCAL STORAGE)
+       ===================================================== */
+    (function () {
+      const STORAGE_KEY = "safana_anees_wishes_v1";
+      const form = document.getElementById("wishForm");
+      const nameInput = document.getElementById("wishName");
+      const msgInput = document.getElementById("wishMessage");
+      const listEl = document.getElementById("wishesList");
+      const statusEl = document.getElementById("wishStatus");
+      if (!form || !nameInput || !msgInput || !listEl) return;
+
+      function loadWishes() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          const parsed = raw ? JSON.parse(raw) : [];
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+
+      function saveWishes(wishes) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(wishes));
+        } catch {
+          // Ignore storage quota errors
+        }
+      }
+
+      function renderWishes() {
+        const wishes = loadWishes();
+        listEl.innerHTML = "";
+
+        if (wishes.length === 0) {
+          const empty = document.createElement("p");
+          empty.className = "wishes-empty";
+          empty.textContent = "Be the first to leave a prayer or warm wish for Safana & Anees.";
+          listEl.appendChild(empty);
+          return;
+        }
+
+        wishes.forEach((item) => {
+          const card = document.createElement("article");
+          card.className = "wish-card";
+
+          const header = document.createElement("div");
+          header.className = "wish-header";
+
+          const author = document.createElement("span");
+          author.className = "wish-author";
+          author.textContent = item.name;
+
+          const time = document.createElement("span");
+          time.className = "wish-time";
+          time.textContent = item.date || "";
+
+          header.appendChild(author);
+          header.appendChild(time);
+
+          const body = document.createElement("p");
+          body.className = "wish-body";
+          body.textContent = item.message;
+
+          card.appendChild(header);
+          card.appendChild(body);
+          listEl.appendChild(card);
+        });
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = nameInput.value.trim();
+        const message = msgInput.value.trim();
+        if (!name || !message) return;
+
+        const wishes = loadWishes();
+        const dateLabel = new Date().toLocaleDateString("en-US", {
+          month: "short",
+          day: "numeric"
+        });
+        wishes.unshift({ name, message, date: dateLabel });
+        saveWishes(wishes);
+        renderWishes();
+
+        const waText = encodeURIComponent(`Assalamu Alaikum!\nWedding Wish from ${name}:\n\n${message}`);
+        window.open(`https://wa.me/971588927282?text=${waText}`, "_blank", "noopener,noreferrer");
+
+        form.reset();
+        if (statusEl) {
+          statusEl.textContent = "Thank you! Opening WhatsApp to send your wish.";
+          setTimeout(() => {
+            statusEl.textContent = "";
+          }, 3500);
+        }
+      });
+
+      renderWishes();
     })();
   </script>
 </body>
